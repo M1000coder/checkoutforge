@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="CheckoutForge — a local payment-flow simulator. No real payments, ever.">
+<title>CheckoutForge — Local Payment Simulator</title>
+<meta property="og:title" content="CheckoutForge">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b7285">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f5f7fa;--surface:#fff;--surface2:#edf2f7;--text:#14213d;--muted:#5b6b82;--line:#d9e2ec;--accent:#0b7285;--accent2:#e8590c;--danger:#c92a2a;--ok:#087f5b;--warn:#e67700;--radius:16px;--shadow:0 10px 30px rgba(20,33,61,.10)}
+[data-theme=dark]{--bg:#0c1218;--surface:#141e28;--surface2:#1c2a38;--text:#eaf2f8;--muted:#9fb3c8;--line:#2b3d4f;--shadow:0 10px 30px rgba(0,0,0,.4)}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.skip{position:absolute;left:-999px;background:var(--accent);color:#fff;padding:.6rem 1rem;z-index:50}.skip:focus{left:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;padding:.7rem 1rem;background:color-mix(in srgb,var(--surface) 93%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.65rem;font-weight:800;font-size:1.15rem}.brand small{display:block;font-weight:600;color:var(--muted);font-size:.72rem}
+img.logo{object-fit:cover}.logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#fff;font-weight:900}
+.spacer{flex:1}.btn{border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:.55rem .85rem;cursor:pointer;font-weight:650}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.hot{background:var(--accent2);border-color:var(--accent2);color:#fff}.btn.danger{color:var(--danger)}.btn.small{padding:.32rem .6rem;font-size:.85rem;border-radius:9px}
+.input{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:.58rem .75rem}
+.banner{max-width:1500px;margin:1rem auto 0;padding:.8rem 1rem;border-radius:14px;background:#fff4e5;color:#7a3b00;border:1px solid #ffd8a8;font-weight:650}
+[data-theme=dark] .banner{background:#3a2a12;color:#ffd8a8;border-color:#7a5518}
+.layout{display:grid;grid-template-columns:1.25fr .9fr;gap:1rem;max-width:1500px;margin:0 auto;padding:1rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:1rem;margin-bottom:1rem}
+h1{font-size:1.4rem;margin:.1rem 0}h2{font-size:1.05rem;margin:.2rem 0 .7rem}h3{font-size:.95rem;margin:.9rem 0 .4rem}.muted{color:var(--muted)}.small{font-size:.86rem}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:.8rem;max-width:1500px;margin:1rem auto 0;padding:0 1rem}.stat b{font-size:1.4rem;display:block}.stat span{color:var(--muted);font-size:.8rem}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:.8rem}.product{border:1px solid var(--line);border-radius:14px;padding:.85rem}.product .emoji{font-size:1.8rem}.price{font-weight:850;font-size:1.1rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:.5rem;margin:.6rem 0}
+.badge{display:inline-block;padding:.12rem .5rem;border-radius:999px;font-size:.72rem;font-weight:750;background:var(--surface2);color:var(--muted)}
+.badge.ok{background:#d3f9d8;color:#087f5b}.badge.bad{background:#ffe3e3;color:#c92a2a}.badge.warn{background:#fff3bf;color:#e67700}.badge.info{background:#d0ebff;color:#1971c2}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line)}th{color:var(--muted)}
+label{display:block;font-weight:700;font-size:.85rem;margin:.65rem 0 .3rem}
+.totals div{display:flex;justify-content:space-between;padding:.25rem 0}.totals .grand{font-weight:900;font-size:1.15rem;border-top:1px solid var(--line);margin-top:.4rem;padding-top:.6rem}
+.bars{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:.5rem}.bar{flex:1;background:linear-gradient(180deg,var(--accent),var(--accent2));border-radius:6px 6px 0 0;min-height:4px;position:relative}.bar span{position:absolute;bottom:-1.25rem;left:50%;transform:translateX(-50%);font-size:.68rem;color:var(--muted)}
+.log{background:#0b1020;color:#d6e4ff;border-radius:13px;padding:.8rem;height:190px;overflow:auto;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;white-space:pre-wrap}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);max-width:560px;width:92vw}dialog::backdrop{background:rgba(0,0,0,.45)}
+kbd{background:var(--surface2);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:.05rem .35rem}
+.toast{position:fixed;right:1rem;bottom:1rem;background:var(--text);color:var(--bg);padding:.8rem 1rem;border-radius:12px;z-index:60;box-shadow:var(--shadow);max-width:min(92vw,430px)}
+.empty{padding:1.6rem;text-align:center;color:var(--muted)}
+
+.proGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+.proGrid h3{margin-top:0}.issue{border-left:4px solid var(--warn,#b54708);padding:.45rem .7rem;margin:.45rem 0;background:var(--surface2);border-radius:8px}
+.issue.error{border-color:var(--danger,#d92d20)}.issue.ok{border-color:var(--ok,#12805c)}
+.linkRow{display:flex;justify-content:space-between;gap:.5rem;padding:.35rem 0;border-bottom:1px solid var(--line);align-items:center}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.filters{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+.v3hero{background:linear-gradient(135deg,#3d0c2e,#0b7285 60%,#e8590c);color:#fff;border-radius:14px;padding:1rem}
+.v3hero h2{color:#fff}.v3hero p{color:#ffe9f4;margin:.3rem 0}
+@media(max-width:700px){.btn{min-height:42px}input.input,select.input,textarea.input{font-size:16px}.layout{padding:.6rem}.stats{padding:0 .6rem}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="topbar">
+  <div class="brand"><img class="logo" src="assets/logo.svg" alt="" width="38" height="38"><span>CheckoutForge<small>Local payment-flow simulator</small></span></div>
+  <span class="badge warn">TEST MODE</span><div class="spacer"></div>
+  <button class="btn" id="importBtn">⇩ Import</button><button class="btn" id="exportBtn">⇪ Export</button>
+  <button class="btn" id="themeBtn" aria-label="Toggle colour theme">◐ Theme</button>
+  <button class="btn" id="helpBtn">? Shortcuts</button>
+  <input type="file" id="fileInput" accept="application/json,.json" hidden aria-label="Import JSON file">
+</header>
+<p class="banner" role="note">⚠ Simulation only — no real payment is processed, no money moves, and nothing is sent to a server. Never type a real card number here; use the test cards listed at checkout.</p>
+
+<section class="stats" aria-label="Statistics">
+  <div class="card stat"><b id="stGross">€0</b><span>Gross volume (sim.)</span></div>
+  <div class="card stat"><b id="stNet">€0</b><span>Net after sim. fees</span></div>
+  <div class="card stat"><b id="stRate">—</b><span>Payment success rate</span></div>
+  <div class="card stat"><b id="stAov">€0</b><span>Average order</span></div>
+  <div class="card stat"><b id="stSubs">0</b><span>Active subscriptions</span></div>
+</section>
+
+<div class="layout">
+<main id="main" tabindex="-1">
+  <section class="card"><h1>Catalogue</h1><p class="muted small">Add items to the cart, then rehearse the whole checkout, refund and subscription lifecycle locally.</p>
+    <div class="filters" style="grid-template-columns:2fr 1fr">
+      <div><label for="search">Search products</label><input class="input" id="search" type="search" placeholder="Search…  ( / )"></div>
+      <div><label for="catFilter">Category</label><select class="input" id="catFilter"><option value="">All</option></select></div>
+    </div>
+    <div class="products" id="products"></div>
+    <h3>Add a product</h3>
+    <div class="row"><input class="input" id="pName" placeholder="Name" style="flex:2" aria-label="Product name">
+    <input class="input" id="pPrice" type="number" min="0" step="0.01" placeholder="Price €" style="flex:1" aria-label="Product price">
+    <input class="input" id="pCat" placeholder="Category" style="flex:1" aria-label="Product category">
+    <label style="margin:0;font-weight:600"><input type="checkbox" id="pRecurring"> Recurring / month</label>
+    <button class="btn" id="addProduct">Add product</button></div>
+  </section>
+
+  <section class="card"><h2>Transactions</h2>
+    <div class="filters">
+      <div><label for="txSearch">Search</label><input class="input" id="txSearch" type="search" placeholder="Customer, email, last 4…"></div>
+      <div><label for="txStatus">Status</label><select class="input" id="txStatus"><option value="">All</option><option>succeeded</option><option>failed</option><option>refunded</option><option>partially_refunded</option><option>authorized</option><option>voided</option></select></div>
+      <div><label for="txSort">Sort</label><select class="input" id="txSort"><option value="new">Newest</option><option value="amount">Amount ↓</option></select></div>
+    </div>
+    <div style="overflow:auto"><table><thead><tr><th>When</th><th>Customer</th><th>Card</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="txBody"></tbody></table></div>
+    <div id="txDetail" aria-live="polite"></div>
+  </section>
+
+  <section class="card"><h2>Subscriptions &amp; invoices</h2><div id="subs"></div><h3>Invoices</h3><div id="invoices"></div></section>
+
+  <section class="card" id="proTools" aria-label="Pro tools">
+    <div class="row"><div style="flex:1"><h2>Pro tools — coupons, disputes, risk &amp; idempotency</h2>
+    <p class="muted small">Complaint fixes shipped in v2: a real coupon manager, dispute/chargeback rehearsal, token-shaped saved payment methods, multi-currency display, risk rules, partial capture, receipts and idempotency-key replay protection. Still 100% simulated.</p></div>
+    <span class="badge info">v2</span></div>
+    <div class="proGrid">
+      <div><h3>Coupon manager</h3>
+        <label for="cpCode">Code</label><input class="input" id="cpCode" placeholder="LAUNCH15">
+        <div class="filters" style="grid-template-columns:1fr 1fr">
+          <div><label for="cpPct">% off</label><input class="input" id="cpPct" type="number" min="1" max="90" value="15"></div>
+          <div><label for="cpMin">Min. spend €</label><input class="input" id="cpMin" type="number" min="0" step="0.01" value="0"></div>
+          <div><label for="cpMax">Max uses</label><input class="input" id="cpMax" type="number" min="1" value="10"></div>
+          <div><label for="cpExp">Expires</label><input class="input" id="cpExp" type="date"></div>
+        </div>
+        <button class="btn primary" id="addCoupon" style="margin-top:.5rem">Create coupon</button>
+        <div id="couponList" style="margin-top:.5rem"></div></div>
+      <div><h3>Disputes (chargeback rehearsal)</h3>
+        <label for="disputeTx">Succeeded payment</label><select class="input" id="disputeTx"></select>
+        <label for="disputeReason">Reason</label><select class="input" id="disputeReason"><option>fraudulent</option><option>product_not_received</option><option>duplicate</option><option>subscription_canceled</option></select>
+        <div class="row" style="margin-top:.5rem"><button class="btn" id="openDispute">Open dispute</button></div>
+        <div id="disputeList" aria-live="polite"></div>
+        <p class="muted small">Funds are shown as “held” while a dispute is open; winning releases them, losing debits amount + a modelled €15 fee.</p></div>
+      <div><h3>Risk rules &amp; currency</h3>
+        <label for="riskAmount">Review payments above €</label><input class="input" id="riskAmount" type="number" min="0" value="200">
+        <label for="riskDomains">Blocked email domains (comma separated)</label><input class="input" id="riskDomains" placeholder="tempmail.example, throwaway.example">
+        <div class="row" style="margin-top:.5rem"><button class="btn" id="riskBtn">Evaluate current cart + customer</button></div>
+        <div id="riskOut" aria-live="polite"></div>
+        <label for="currencySel">Display currency (rates are rehearsal values)</label>
+        <select class="input" id="currencySel"><option>EUR</option><option>USD</option><option>GBP</option><option>CHF</option><option>JPY</option></select>
+        <div id="currencyOut" class="small" aria-live="polite"></div></div>
+      <div><h3>Saved payment methods &amp; receipts</h3>
+        <p class="muted small">Token-shaped only: brand + last 4 + expiry. The full number is validated then discarded — it is never stored.</p>
+        <div class="row"><button class="btn" id="saveMethod">Save card from checkout form</button></div>
+        <div id="methodList"></div>
+        <h3 style="margin-top:1rem">Partial capture &amp; receipt</h3>
+        <label for="captureTx">Authorised payment</label><select class="input" id="captureTx"></select>
+        <label for="captureAmt">Capture amount € (≤ authorised)</label><input class="input" id="captureAmt" type="number" min="0" step="0.01">
+        <div class="row" style="margin-top:.5rem"><button class="btn" id="partialCapture">Capture amount</button>
+        <button class="btn" id="receiptBtn">Download latest receipt</button></div>
+        <h3 style="margin-top:1rem">Idempotency lab</h3>
+        <p class="muted small">Same key + same amount = safe replay of the first result. Same key + different amount = conflict, exactly like a real API.</p>
+        <div class="row"><button class="btn small" id="idemBtn">Send request with key</button><button class="btn small" id="idemBtn2">Replay, different amount</button></div>
+        <div id="idemOut" class="small" aria-live="polite"></div></div>
+    </div>
+  </section>
+  <section class="card" id="ledgerTools" aria-label="Ledger and billing engine">
+    <div class="v3hero"><h2>Ledger &amp; billing engine</h2>
+    <p>New in v3: a balanced double-entry-style ledger (gross, fees, refunds, dispute holds and losses reconcile to the cent), per-line tax/promo allocation, subscription billing cycles with dunning retries, plan-change proration, HMAC-signed webhook rehearsal, local payment links, and paying with a saved method. Still simulated — no real money, ever.</p>
+    <span class="badge warn">v3 · TEST MODE</span> <span class="badge" id="netPill">●</span></div>
+    <div class="proGrid" style="margin-top:.8rem">
+      <div><h3>Ledger &amp; reconciliation</h3><div id="ledgerOut" aria-live="polite"></div>
+        <div class="row" style="margin-top:.5rem"><button class="btn small" id="ledgerCsvBtn">Download ledger (CSV)</button></div>
+        <h3 style="margin-top:1rem">Price breakdown (per line)</h3><div id="priceBreakdown"></div>
+        <label style="font-weight:600"><input type="checkbox" id="taxInclusive"> Prices include tax (extract it)</label>
+        <label style="font-weight:600"><input type="checkbox" id="taxOnShipping"> Tax applies to shipping too</label></div>
+      <div><h3>Subscription billing &amp; dunning</h3>
+        <label for="billSub">Subscription</label><select class="input" id="billSub"></select>
+        <label for="billOutcome">Renewal outcome</label>
+        <select class="input" id="billOutcome"><option value="success">Payment succeeds</option><option value="fail">Payment fails (dunning)</option></select>
+        <div class="row" style="margin-top:.5rem"><button class="btn small primary" id="billBtn">Advance billing cycle</button></div>
+        <div id="billOut" aria-live="polite"></div>
+        <p class="muted small">Failures move the subscription to <b>past_due</b> with retries after 1, 3 and 7 days; a fourth failure cancels it. Success advances the next billing date by one calendar month (month-end clamped).</p>
+        <h3 style="margin-top:1rem">Plan-change proration</h3>
+        <div class="filters" style="grid-template-columns:1fr 1fr">
+          <div><label for="proOld">Old plan €/mo</label><input class="input" id="proOld" type="number" min="0" step="0.01" value="9"></div>
+          <div><label for="proNew">New plan €/mo</label><input class="input" id="proNew" type="number" min="0" step="0.01" value="29"></div>
+          <div><label for="proUsed">Days used</label><input class="input" id="proUsed" type="number" min="0" value="10"></div>
+          <div><label for="proCycle">Days in cycle</label><input class="input" id="proCycle" type="number" min="1" value="30"></div>
+        </div>
+        <div class="row"><button class="btn small" id="prorateBtn">Calculate proration</button></div>
+        <div id="prorateOut" aria-live="polite"></div></div>
+      <div><h3>Signed webhooks (rehearsal)</h3>
+        <label for="whSecret">Test signing secret (local only — never a real secret)</label>
+        <input class="input" id="whSecret" type="password" autocomplete="off" placeholder="whsec_test_local_only">
+        <div class="row" style="margin-top:.5rem"><button class="btn small primary" id="signBtn">Sign latest event</button>
+        <button class="btn small" id="verifyBtn">Verify signature</button>
+        <button class="btn small" id="retryBtn">Retry schedule</button></div>
+        <div id="whOut" aria-live="polite"></div><div id="retryOut"></div>
+        <h3 style="margin-top:1rem">Payment link &amp; saved method</h3>
+        <div class="row"><button class="btn small" id="linkBtn">Create payment link from cart</button></div>
+        <div id="linkOut"></div>
+        <label for="linkPaste">…or paste a payment link to load its cart</label>
+        <div class="row"><input class="input" id="linkPaste" style="flex:1" placeholder="…#pay=…" aria-label="Paste payment link">
+        <button class="btn small" id="linkLoadBtn">Load cart</button></div>
+        <label for="methodSel">Saved payment method</label><select class="input" id="methodSel"></select>
+        <div class="row" style="margin-top:.5rem"><button class="btn small" id="useMethodBtn">Use for next payment</button></div>
+        <p class="muted small">Risk rules are now enforced at checkout: a <b>block</b> decision stops the payment, a <b>review</b> decision asks you to confirm.</p></div>
+    </div>
+  </section>
+  <section class="card"><h2>Simulated webhook events</h2><p class="muted small">These payloads are generated locally to rehearse handlers — they are never delivered anywhere.</p><div class="log" id="events" aria-live="polite"></div></section>
+</main>
+
+<aside aria-label="Cart and checkout">
+  <section class="card"><h2>Cart</h2><div id="cart"></div>
+    <div class="row" style="margin-top:.6rem"><input class="input" id="promo" placeholder="Promo code (try WELCOME10)" style="flex:1" aria-label="Promo code"><button class="btn" id="applyPromo">Apply</button></div>
+    <div class="filters" style="grid-template-columns:1fr 1fr">
+      <div><label for="taxRate">Tax %</label><input class="input" id="taxRate" type="number" min="0" max="40" step="0.1" value="20"></div>
+      <div><label for="shipping">Shipping €</label><input class="input" id="shipping" type="number" min="0" step="0.01" value="4.90"></div>
+    </div>
+    <div class="totals" id="totals"></div>
+  </section>
+
+  <section class="card"><h2>Checkout (test)</h2>
+    <form id="payForm" novalidate>
+      <label for="custName">Customer name</label><input class="input" id="custName" autocomplete="name" placeholder="Ada Lovelace" required>
+      <label for="custEmail">Email</label><input class="input" id="custEmail" type="email" autocomplete="email" placeholder="ada@example.com" required>
+      <label for="cardNum">Test card number</label><input class="input" id="cardNum" inputmode="numeric" autocomplete="off" placeholder="4242 4242 4242 4242" required>
+      <div class="filters" style="grid-template-columns:1fr 1fr">
+        <div><label for="cardExp">Expiry MM/YY</label><input class="input" id="cardExp" placeholder="12/34" autocomplete="off" required></div>
+        <div><label for="cardCvc">CVC</label><input class="input" id="cardCvc" inputmode="numeric" placeholder="123" autocomplete="off" required></div>
+      </div>
+      <label style="font-weight:600"><input type="checkbox" id="manualCapture"> Authorise only (capture later)</label>
+      <label style="font-weight:600"><input type="checkbox" id="saveSub"> Create subscription for recurring items</label>
+      <p class="muted small">Test cards: <code>4242…4242</code> succeeds · <code>4000…0002</code> declined · <code>4000…9995</code> insufficient funds · <code>4000…3155</code> asks for 3-D Secure confirmation. Only brand + last 4 digits are stored locally.</p>
+      <div id="payMsg" aria-live="polite"></div>
+      <button class="btn hot" id="payBtn" type="submit" style="width:100%;justify-content:center;padding:.8rem">Pay (simulated) <kbd>P</kbd></button>
+    </form>
+  </section>
+
+  <section class="card"><h2>Last 7 days (simulated volume)</h2><div class="bars" id="chart" role="img" aria-label="Bar chart of simulated daily volume"></div><p class="muted small" style="margin-top:1.6rem">Fees are modelled at 2.9% + €0.30 per successful charge, for rehearsal only.</p></section>
+</aside>
+</div>
+<p class="muted small" style="max-width:1500px;margin:0 auto 1.5rem;padding:0 1rem">A browser page cannot safely take real payments. See <a href="docs/PARITY_AND_LIMITS.md">parity &amp; limits</a> for what a real backend and a regulated payment provider add.</p>
+
+<dialog id="help" aria-labelledby="helpTitle"><h2 id="helpTitle">Keyboard shortcuts</h2>
+<p><kbd>/</kbd> Search products &nbsp; <kbd>P</kbd> Focus pay button<br><kbd>Ctrl/⌘+S</kbd> Save now &nbsp; <kbd>Ctrl/⌘+E</kbd> Export &nbsp; <kbd>?</kbd> This help</p>
+<button class="btn primary" onclick="document.getElementById('help').close()">Close</button></dialog>
+<dialog id="threeDs" aria-labelledby="tdsTitle"><h2 id="tdsTitle">3-D Secure (simulated)</h2>
+<p>Your bank would normally confirm this payment. In this simulator, choose the outcome:</p>
+<div class="row"><button class="btn primary" id="tdsOk">Approve</button><button class="btn danger" id="tdsNo">Reject</button></div></dialog>
+<div id="toast" aria-live="polite"></div>
+
+<script>
+"use strict";
+const KEY="checkoutforge.v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=c=>"€"+(c/100).toFixed(2),now=()=>new Date().toISOString();
+function seed(){return{theme:"light",promo:"",cart:{},products:[
+ {id:uid(),name:"Starter plan",price:900,cat:"Plans",emoji:"🌱",recurring:true},
+ {id:uid(),name:"Pro plan",price:2900,cat:"Plans",emoji:"🚀",recurring:true},
+ {id:uid(),name:"Printed handbook",price:3400,cat:"Goods",emoji:"📘",recurring:false},
+ {id:uid(),name:"Workshop seat",price:7900,cat:"Events",emoji:"🎟️",recurring:false},
+ {id:uid(),name:"Sticker pack",price:600,cat:"Goods",emoji:"✨",recurring:false}],
+ transactions:[],subscriptions:[],invoices:[],events:[]}}
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch{state=seed()}
+if(!Array.isArray(state.products))state=seed();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){toast("Could not save locally ("+e.message+"). Export a backup now.")}};
+function toast(m){$("#toast").innerHTML=`<div class="toast">${esc(m)}</div>`;setTimeout(()=>$("#toast").innerHTML="",3400)}
+function event(type,obj){state.events.unshift({id:"evt_"+uid(),type,at:now(),data:obj});state.events=state.events.slice(0,60)}
+const PROMOS={WELCOME10:{pct:10,label:"10% off"},FREESHIP:{ship:true,label:"Free shipping"},STUDENT20:{pct:20,label:"20% off"}};
+function totals(){
+ const lines=Object.entries(state.cart).map(([id,qty])=>{const p=state.products.find(x=>x.id===id);
+   return p?{id,name:p.name,price:p.price,qty,recurring:p.recurring}:null}).filter(Boolean);
+ const st=state.settings||{},promo=PROMOS[state.promo];
+ return priceCart(lines,{promoPct:promo?.pct||0,freeShip:!!promo?.ship,
+   shippingCents:st.shipping??490,taxRate:st.taxRate??20,
+   taxInclusive:!!st.taxInclusive,taxOnShipping:!!st.taxOnShipping});
+}
+
+function render(){
+ document.documentElement.dataset.theme=state.theme||"light";
+ const cats=[...new Set(state.products.map(p=>p.cat))],sel=$("#catFilter"),keep=sel.value;
+ sel.innerHTML='<option value="">All</option>'+cats.map(c=>`<option ${c===keep?"selected":""}>${esc(c)}</option>`).join("");
+ const q=$("#search").value.toLowerCase(),cat=sel.value;
+ const list=state.products.filter(p=>(!cat||p.cat===cat)&&(!q||(p.name+" "+p.cat).toLowerCase().includes(q)));
+ $("#products").innerHTML=list.length?list.map(p=>`<article class="product"><div class="emoji" aria-hidden="true">${esc(p.emoji||"⬢")}</div><b>${esc(p.name)}</b><br>
+  <span class="badge">${esc(p.cat)}</span> ${p.recurring?'<span class="badge info">monthly</span>':""}
+  <p class="price">${eur(p.price)}${p.recurring?'<span class="muted small">/mo</span>':""}</p>
+  <div class="row"><button class="btn small primary" data-add="${esc(p.id)}">Add to cart</button><button class="btn small danger" data-delp="${esc(p.id)}" aria-label="Delete ${esc(p.name)}">✕</button></div></article>`).join("")
+  :'<div class="empty">No product matches your search.</div>';
+ document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{state.cart[b.dataset.add]=(state.cart[b.dataset.add]||0)+1;save();render()});
+ document.querySelectorAll("[data-delp]").forEach(b=>b.onclick=()=>{state.products=state.products.filter(p=>p.id!==b.dataset.delp);delete state.cart[b.dataset.delp];save();render()});
+ const entries=Object.entries(state.cart).map(([id,qty])=>({p:state.products.find(x=>x.id===id),qty})).filter(x=>x.p);
+ $("#cart").innerHTML=entries.length?entries.map(({p,qty})=>`<div class="row" style="justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--line)">
+  <span>${esc(p.emoji||"")} ${esc(p.name)}<br><span class="muted small">${eur(p.price)} each</span></span>
+  <span class="row"><button class="btn small" data-dec="${esc(p.id)}" aria-label="Decrease quantity">−</button><b>${qty}</b><button class="btn small" data-inc="${esc(p.id)}" aria-label="Increase quantity">＋</button><b>${eur(p.price*qty)}</b></span></div>`).join("")
+  :'<p class="muted">Your cart is empty.</p>';
+ document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{state.cart[b.dataset.inc]++;save();render()});
+ document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const id=b.dataset.dec;state.cart[id]--;if(state.cart[id]<=0)delete state.cart[id];save();render()});
+ const t=totals();
+ $("#totals").innerHTML=`<div><span>Subtotal</span><span>${eur(t.sub)}</span></div>
+  ${t.discount?`<div><span>Promo ${esc(state.promo)}</span><span>−${eur(t.discount)}</span></div>`:""}
+  <div><span>Shipping</span><span>${eur(t.ship)}</span></div><div><span>Tax</span><span>${eur(t.tax)}</span></div>
+  <div class="grand"><span>Total</span><span>${eur(t.total)}</span></div>`;
+ $("#payBtn").textContent=t.items?`Pay ${eur(t.total)} (simulated)`:"Pay (simulated)";
+ /* stats */
+ const paid=state.transactions.filter(x=>["succeeded","partially_refunded","refunded"].includes(x.status));
+ const gross=paid.reduce((s,x)=>s+x.amount,0),fees=paid.reduce((s,x)=>s+x.fee,0),refunds=paid.reduce((s,x)=>s+(x.refunded||0),0);
+ const attempts=state.transactions.filter(x=>x.status!=="voided").length,ok=paid.length;
+ $("#stGross").textContent=eur(gross);$("#stNet").textContent=eur(computeLedger(state.transactions,state.disputes||[]).netPayable);
+ $("#stRate").textContent=attempts?Math.round(ok/attempts*100)+"%":"—";
+ $("#stAov").textContent=ok?eur(Math.round(gross/ok)):"€0";
+ $("#stSubs").textContent=state.subscriptions.filter(s=>s.status==="active").length;
+ /* chart */
+ const days=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-(6-i));return d});
+ const sums=days.map(d=>paid.filter(x=>new Date(x.at).toDateString()===d.toDateString()).reduce((s,x)=>s+x.amount,0));
+ const max=Math.max(1,...sums);
+ $("#chart").innerHTML=sums.map((v,i)=>`<div class="bar" style="height:${Math.max(4,v/max*100)}%" title="${eur(v)}"><span>${days[i].toLocaleDateString(undefined,{weekday:"narrow"})}</span></div>`).join("");
+ renderTx();renderSubs();if(typeof renderV3==="function"&&document.querySelector("#ledgerOut"))renderV3();
+ $("#events").textContent=state.events.length?state.events.slice(0,20).map(e=>`${e.at}  ${e.type}  ${JSON.stringify(e.data)}`).join("\n"):"No events yet — complete a simulated payment.";
+}
+function badge(st){return `<span class="badge ${st==="succeeded"?"ok":st==="failed"||st==="voided"?"bad":st==="authorized"?"info":"warn"}">${esc(st.replaceAll("_"," "))}</span>`}
+function syncInvoice(tx,status){const inv=state.invoices.find(i=>i.txId===tx.id)||state.invoices.find(i=>!i.txId&&i.customer===tx.customer&&i.amount===tx.amount);
+ if(inv){inv.txId=tx.id;inv.status=status;if(status==="paid")inv.amount=tx.amount}}
+function renderTx(){
+ const q=$("#txSearch").value.toLowerCase(),st=$("#txStatus").value,sort=$("#txSort").value;
+ let list=state.transactions.filter(x=>(!st||x.status===st)&&(!q||(x.customer+" "+x.email+" "+x.last4+" "+x.id).toLowerCase().includes(q)));
+ if(sort==="amount")list=[...list].sort((a,b)=>b.amount-a.amount);
+ $("#txBody").innerHTML=list.length?list.map(x=>`<tr><td>${new Date(x.at).toLocaleString()}</td><td><b>${esc(x.customer)}</b><br><span class="muted small">${esc(x.email)}</span></td>
+  <td>${esc(x.brand)} •••• ${esc(x.last4)}</td><td>${eur(x.amount)}${x.refunded?`<br><span class="muted small">−${eur(x.refunded)} refunded</span>`:""}</td><td>${badge(x.status)}</td>
+  <td><div class="row"><button class="btn small" data-view="${esc(x.id)}">View</button>
+  ${x.status==="authorized"?`<button class="btn small" data-capture="${esc(x.id)}">Capture</button><button class="btn small danger" data-void="${esc(x.id)}">Void</button>`:""}
+  ${["succeeded","partially_refunded"].includes(x.status)?`<button class="btn small" data-refund="${esc(x.id)}">Refund</button>`:""}</div></td></tr>`).join("")
+  :'<tr><td colspan="6" class="muted">No transactions yet.</td></tr>';
+ document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{const x=state.transactions.find(t=>t.id===b.dataset.view);
+  $("#txDetail").innerHTML=`<h3>Payment ${esc(x.id)}</h3><p class="small">Status ${badge(x.status)} · ${eur(x.amount)} · simulated fee ${eur(x.fee)} · net ${eur(x.amount-x.fee-(x.refunded||0))}<br>
+  Items: ${x.items.map(i=>esc(i.name)+" ×"+i.qty).join(", ")||"—"}${x.failure?`<br>Failure: ${esc(x.failure)}`:""}</p>`});
+ document.querySelectorAll("[data-capture]").forEach(b=>b.onclick=()=>{const x=state.transactions.find(t=>t.id===b.dataset.capture);x.status="succeeded";syncInvoice(x,"paid");event("payment_intent.succeeded",{id:x.id,amount:x.amount});save();render();renderPro();toast("Authorisation captured (simulated)")});
+ document.querySelectorAll("[data-void]").forEach(b=>b.onclick=()=>{const x=state.transactions.find(t=>t.id===b.dataset.void);x.status="voided";event("payment_intent.canceled",{id:x.id});save();render();toast("Authorisation voided")});
+ document.querySelectorAll("[data-refund]").forEach(b=>b.onclick=()=>{const x=state.transactions.find(t=>t.id===b.dataset.refund);
+  const remaining=x.amount-(x.refunded||0),input=prompt(`Refund amount in € (max ${(remaining/100).toFixed(2)}). Leave as-is for a full refund.`,(remaining/100).toFixed(2));
+  if(input===null)return;const cents=Math.round(parseFloat(input.replace(",","."))*100);
+  if(!(cents>0&&cents<=remaining)){toast("Invalid refund amount");return}
+  x.refunded=(x.refunded||0)+cents;x.status=x.refunded>=x.amount?"refunded":"partially_refunded";syncInvoice(x,x.status);
+  event("charge.refunded",{id:x.id,amount_refunded:x.refunded});save();render();toast("Refund simulated: "+eur(cents))});
+}
+function renderSubs(){
+ $("#subs").innerHTML=state.subscriptions.length?state.subscriptions.map(s=>`<div class="row" style="justify-content:space-between;padding:.45rem 0;border-bottom:1px solid var(--line)">
+  <span><b>${esc(s.plan)}</b> — ${eur(s.amount)}/mo<br><span class="muted small">${esc(s.customer)} · next billing ${new Date(s.next).toLocaleDateString()}</span></span>
+  <span class="row"><span class="badge ${s.status==="active"?"ok":s.status==="paused"?"warn":"bad"}">${esc(s.status)}</span>
+  ${["active","paused"].includes(s.status)?`<button class="btn small" data-sub="${esc(s.id)}">${s.status==="active"?"Pause":"Resume"}</button><button class="btn small danger" data-subx="${esc(s.id)}">Cancel</button>`:""}${s.status==="past_due"?`<button class="btn small danger" data-subx="${esc(s.id)}">Cancel</button>`:""}</span></div>`).join("")
+  :'<p class="muted">No subscriptions yet. Tick “Create subscription” at checkout with a monthly plan in the cart.</p>';
+ document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{const s=state.subscriptions.find(x=>x.id===b.dataset.sub);s.status=s.status==="active"?"paused":"active";event("customer.subscription.updated",{id:s.id,status:s.status});save();render()});
+ document.querySelectorAll("[data-subx]").forEach(b=>b.onclick=()=>{const s=state.subscriptions.find(x=>x.id===b.dataset.subx);if(confirm("Cancel this simulated subscription?")){s.status="canceled";event("customer.subscription.deleted",{id:s.id});save();render()}});
+ $("#invoices").innerHTML=state.invoices.length?state.invoices.slice(0,10).map(i=>`<div class="row" style="justify-content:space-between;padding:.35rem 0;border-bottom:1px solid var(--line)">
+  <span><b>${esc(i.number)}</b> · ${esc(i.customer)}<br><span class="muted small">${new Date(i.at).toLocaleDateString()}</span></span>
+  <span class="row"><b>${eur(i.amount)}</b><span class="badge ${i.status==="paid"?"ok":"warn"}">${esc(i.status)}</span>
+  ${i.status!=="paid"?`<button class="btn small" data-inv="${esc(i.id)}">Mark paid</button>`:""}</span></div>`).join("")
+  :'<p class="muted">Invoices appear after a successful simulated payment.</p>';
+ document.querySelectorAll("[data-inv]").forEach(b=>b.onclick=()=>{const i=state.invoices.find(x=>x.id===b.dataset.inv);i.status="paid";event("invoice.paid",{id:i.id});save();render()});
+}
+/* card helpers */
+const digits=s=>s.replace(/\D/g,"");
+function luhn(n){let sum=0,alt=false;for(let i=n.length-1;i>=0;i--){let d=+n[i];if(alt){d*=2;if(d>9)d-=9}sum+=d;alt=!alt}return n.length>=13&&sum%10===0}
+function brand(n){const p2=+n.slice(0,2),p4=+n.slice(0,4);
+ return n.startsWith("4")?"Visa":(p2>=51&&p2<=55)||(p4>=2221&&p4<=2720)?"Mastercard":
+ (p2===34||p2===37)?"Amex":n.startsWith("6011")||p2===65?"Discover":
+ [30,36,38].includes(p2)?"Diners Club":p2===35?"JCB":"Card"}
+$("#cardNum").addEventListener("input",e=>{e.target.value=digits(e.target.value).slice(0,19).replace(/(\d{4})(?=\d)/g,"$1 ")});
+$("#cardExp").addEventListener("input",e=>{const d=digits(e.target.value).slice(0,4);e.target.value=d.length>2?d.slice(0,2)+"/"+d.slice(2):d});
+const TEST_OUTCOMES={"4000000000000002":"card_declined","4000000000009995":"insufficient_funds","4000000000000069":"expired_card","4000000000000127":"incorrect_cvc"};
+let tdsResolve=null,paying=false;
+$("#tdsOk").onclick=()=>{$("#threeDs").close();tdsResolve?.(true)};
+$("#tdsNo").onclick=()=>{$("#threeDs").close();tdsResolve?.(false)};
+$("#payForm").addEventListener("submit",async e=>{e.preventDefault();
+ if(paying)return;
+ const t=totals(),msg=$("#payMsg");msg.innerHTML="";
+ const name=$("#custName").value.trim(),email=$("#custEmail").value.trim();
+ const savedMethod=window.__payWithMethod&&!digits($("#cardNum").value)?window.__payWithMethod:null;
+ const synthetic={"0002":"4000000000000002","9995":"4000000000009995","0069":"4000000000000069","0127":"4000000000000127","3155":"4000002500003155"};
+ const num=savedMethod?(synthetic[savedMethod.last4]||"4242424242424242"):digits($("#cardNum").value);
+ const exp=savedMethod?savedMethod.exp:$("#cardExp").value,cvc=savedMethod?"123":digits($("#cardCvc").value);
+ const fail=m=>{msg.innerHTML=`<p class="badge bad" role="alert">${esc(m)}</p>`};
+ if(!t.items)return fail("Your cart is empty.");
+ if(!name)return fail("Enter the customer name.");
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return fail("Enter a valid email address.");
+ if(!savedMethod&&!luhn(num))return fail("That card number fails the checksum. Use 4242 4242 4242 4242.");
+ const m=exp.match(/^(\d{2})\/(\d{2})$/);if(!m||+m[1]<1||+m[1]>12)return fail("Expiry must be MM/YY.");
+ const expDate=new Date(2000+ +m[2],+m[1],0);if(expDate<new Date())return fail("That card is expired.");
+ if(cvc.length<3)return fail("Enter the 3-digit CVC.");
+ const appliedPromo=state.promo;
+ const coupon=(state.coupons||[]).find(c=>c.code===appliedPromo);
+ if(coupon){const v=couponValid(coupon,t.sub,now());
+   if(!v.ok){state.promo="";save();render();return fail("Coupon "+appliedPromo+" is no longer valid: "+v.reason+". It was removed — review the total and pay again.")}}
+ const risk=riskScore({amountCents:t.total,email,
+   reviewAboveCents:Math.round((+$("#riskAmount").value||200)*100),
+   blockedDomains:$("#riskDomains").value.split(","),
+   recentFailures:state.transactions.filter(x=>x.status==="failed"&&x.email===email).length});
+ if(risk.decision==="block"){event("payment_intent.payment_failed",{code:"risk_blocked",score:risk.score});save();
+   return fail("Blocked by risk rules (score "+risk.score+"/100: "+risk.reasons.join("; ")+"). No charge was attempted.")}
+ if(risk.decision==="review"&&!confirm("Risk review (score "+risk.score+"/100: "+risk.reasons.join("; ")+"). Proceed with this simulated payment?"))return;
+ paying=true;
+ $("#payBtn").disabled=true;$("#payBtn").textContent="Processing (simulated)…";
+ await new Promise(r=>setTimeout(r,650));
+ let failure=TEST_OUTCOMES[num]||null;
+ if(num==="4000002500003155"&&!failure){const ok=await new Promise(r=>{tdsResolve=r;$("#threeDs").showModal()});if(!ok)failure="authentication_failed"}
+ const items=Object.entries(state.cart).map(([id,qty])=>{const p=state.products.find(x=>x.id===id);return{name:p.name,qty,price:p.price,recurring:p.recurring}});
+ const tx={id:"pi_"+uid(),at:now(),customer:name,email,brand:savedMethod?savedMethod.brand:brand(num),last4:savedMethod?savedMethod.last4:num.slice(-4),amount:t.total,fee:feeFor(t.total),refunded:0,items,promo:appliedPromo||undefined,
+   status:failure?"failed":$("#manualCapture").checked?"authorized":"succeeded",failure};
+ state.transactions.unshift(tx);
+ event("payment_intent.created",{id:tx.id,amount:tx.amount,currency:"eur"});
+ if(failure){event("payment_intent.payment_failed",{id:tx.id,code:failure});msg.innerHTML=`<p class="badge bad" role="alert">Payment failed (simulated): ${esc(failure.replaceAll("_"," "))}. No money moved.</p>`}
+ else{event(tx.status==="authorized"?"payment_intent.amount_capturable_updated":"payment_intent.succeeded",{id:tx.id,amount:tx.amount});
+  if(coupon){coupon.uses=(coupon.uses||0)+1}
+  state.invoiceSeq=(state.invoiceSeq||state.invoices.length)+1;
+  state.invoices.unshift({id:"in_"+uid(),txId:tx.id,number:"INV-"+String(state.invoiceSeq).padStart(4,"0"),customer:name,amount:t.total,at:now(),status:tx.status==="succeeded"?"paid":"open"});
+  if($("#saveSub").checked){items.filter(i=>i.recurring).forEach(i=>{const next=new Date();next.setMonth(next.getMonth()+1);
+   const s={id:"sub_"+uid(),plan:i.name,amount:i.price*i.qty,customer:name,status:"active",next:next.toISOString()};
+   state.subscriptions.unshift(s);event("customer.subscription.created",{id:s.id,plan:s.plan})})}
+  state.cart={};state.promo="";$("#promo").value="";
+  msg.innerHTML=`<p class="badge ok" role="status">${tx.status==="authorized"?"Authorised":"Payment succeeded"} (simulated) — ${eur(t.total)}. Receipt would be emailed by a real provider.</p>`}
+ $("#cardNum").value="";$("#cardCvc").value="";window.__payWithMethod=null;paying=false;save();$("#payBtn").disabled=false;render();renderPro()});
+/* misc actions */
+$("#addProduct").onclick=()=>{const name=$("#pName").value.trim(),price=Math.round((+$("#pPrice").value||0)*100);
+ if(!name||price<=0){toast("Enter a product name and a positive price");return}
+ state.products.unshift({id:uid(),name,price,cat:$("#pCat").value.trim()||"General",emoji:"⬢",recurring:$("#pRecurring").checked});
+ $("#pName").value=$("#pPrice").value=$("#pCat").value="";save();render();toast("Product added")};
+$("#applyPromo").onclick=()=>{const code=$("#promo").value.trim().toUpperCase();
+ if(PROMOS[code]){state.promo=code;toast("Promo applied: "+PROMOS[code].label)}else{state.promo="";toast("Unknown promo code — try WELCOME10, FREESHIP or STUDENT20")}save();render()};
+["search","catFilter","txSearch","txStatus","txSort","taxRate","shipping"].forEach(id=>$("#"+id).addEventListener("input",render));
+$("#exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify({app:"checkoutforge",version:3,exportedAt:now(),data:state},null,2)],{type:"application/json"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="checkoutforge-export.json";a.click();URL.revokeObjectURL(a.href);toast("Exported JSON (contains no card numbers)")};
+$("#importBtn").onclick=()=>$("#fileInput").click();
+$("#fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+ try{const parsed=JSON.parse(await f.text()),data=parsed.data||parsed;
+  if(!Array.isArray(data.products)||!Array.isArray(data.transactions))throw new Error("missing products/transactions arrays");
+  if(!confirm(`Import ${data.products.length} product(s) and ${data.transactions.length} transaction(s)? This replaces current local data. Imported data is sanitised; full card numbers are never kept.`))return;
+  state={...sanitizeCheckoutState(data,uid),theme:state.theme};
+  save();syncCoupons();render();renderPro();toast("Import complete")}catch(err){toast("Import failed: "+err.message)}e.target.value=""};
+$("#themeBtn").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";save();render()};
+$("#helpBtn").onclick=()=>$("#help").showModal();
+document.addEventListener("keydown",e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){e.preventDefault();save();toast("Saved to this browser");return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="e"){e.preventDefault();$("#exportBtn").click();return}
+ if(typing)return;
+ if(e.key==="/"){e.preventDefault();$("#search").focus()}else if(e.key.toLowerCase()==="p")$("#payBtn").focus();
+ else if(e.key==="?")$("#help").showModal()});
+/* ===== v2 Pro tools ===== */
+/*PRO-CORE-START*/
+const RATES={EUR:1,USD:1.08,GBP:0.85,CHF:0.94,JPY:163};
+function convertCurrency(centsEUR,code){const r=RATES[code];if(!r)return null;
+  const v=centsEUR/100*r; return code==="JPY"?Math.round(v):Math.round(v*100)/100;}
+function couponValid(c,subtotalCents,nowISO){
+  if(!c) return {ok:false,reason:"unknown code"};
+  if(c.expires && nowISO>c.expires) return {ok:false,reason:"coupon expired"};
+  if(c.maxUses && (c.uses||0)>=c.maxUses) return {ok:false,reason:"coupon usage limit reached"};
+  if(c.minSpend && subtotalCents<c.minSpend) return {ok:false,reason:"minimum spend not reached"};
+  return {ok:true};
+}
+function riskScore(input){
+  let score=0;const reasons=[];
+  if(input.amountCents>=(input.reviewAboveCents||20000)){score+=40;reasons.push("amount above review threshold")}
+  const domain=String(input.email||"").split("@")[1]||"";
+  if((input.blockedDomains||[]).map(d=>d.trim().toLowerCase()).includes(domain.toLowerCase())){score+=60;reasons.push("blocked email domain")}
+  if(input.recentFailures>=3){score+=30;reasons.push(input.recentFailures+" recent failed attempts (velocity)")}
+  if(input.amountCents>0&&input.amountCents<100){score+=15;reasons.push("micro-amount card-testing pattern")}
+  const decision=score>=60?"block":score>=35?"review":"allow";
+  return {score:Math.min(100,score),decision,reasons};
+}
+function idempotencyCheck(store,key,amountCents){
+  const prior=store[key];
+  if(!prior) return {action:"execute"};
+  if(prior.amountCents!==amountCents) return {action:"conflict",prior};
+  return {action:"replay",prior};
+}
+function disputeOutcome(amountCents,won){return won?{held:0,debit:0,fee:0}:{held:0,debit:amountCents,fee:1500};}
+/*PRO-CORE-END*/
+state.coupons=state.coupons||[];state.disputes=state.disputes||[];state.methods=state.methods||[];state.idem=state.idem||{};
+state.settings=state.settings||{taxRate:20,shipping:490,taxInclusive:false,taxOnShipping:false};
+state.invoiceSeq=state.invoiceSeq||state.invoices.length;
+function syncCoupons(){state.coupons.forEach(c=>{PROMOS[c.code]={pct:c.pct,label:c.pct+"% off (custom)"}})}
+syncCoupons();
+function renderPro(){
+  syncCoupons();
+  $("#couponList").innerHTML=state.coupons.length?state.coupons.map(c=>
+    `<div class="linkRow"><span class="small"><code>${esc(c.code)}</code> −${c.pct}% · used ${c.uses||0}/${c.maxUses||"∞"}${c.expires?" · until "+esc(c.expires):""}</span>
+     <button class="btn small danger" data-delcoupon="${esc(c.code)}" aria-label="Delete coupon ${esc(c.code)}">✕</button></div>`).join("")
+    :'<p class="muted small">No custom coupons yet. Built-ins: WELCOME10, FREESHIP, STUDENT20.</p>';
+  document.querySelectorAll("[data-delcoupon]").forEach(b=>b.onclick=()=>{state.coupons=state.coupons.filter(c=>c.code!==b.dataset.delcoupon);
+    delete PROMOS[b.dataset.delcoupon];if(state.promo===b.dataset.delcoupon)state.promo="";save();render();renderPro();toast("Coupon deleted")});
+  const keepDispute=$("#disputeTx").value,keepCapture=$("#captureTx").value;
+  const okTx=state.transactions.filter(x=>["succeeded","partially_refunded"].includes(x.status));
+  $("#disputeTx").innerHTML=okTx.length?okTx.map(x=>`<option value="${esc(x.id)}" ${x.id===keepDispute?"selected":""}>${esc(x.customer)} · ${eur(x.amount)} · •••• ${esc(x.last4)}</option>`).join(""):'<option value="">No succeeded payment yet</option>';
+  const held=state.disputes.filter(d=>d.status==="open").reduce((s,d)=>s+d.amount,0);
+  $("#disputeList").innerHTML=(held?`<p class="issue">⏸ Funds held by open disputes: <b>${eur(held)}</b></p>`:"")+
+    (state.disputes.length?state.disputes.map(d=>`<div class="linkRow"><span class="small"><b>${eur(d.amount)}</b> ${esc(d.reason)} · <span class="badge ${d.status==="won"?"ok":d.status==="lost"?"bad":"warn"}">${esc(d.status)}</span></span>
+      ${d.status==="open"?`<span class="row"><button class="btn small" data-win="${esc(d.id)}">Submit evidence &amp; win</button><button class="btn small danger" data-lose="${esc(d.id)}">Accept loss</button></span>`:""}</div>`).join("")
+     :'<p class="muted small">No disputes. Pay first, then rehearse a chargeback here.</p>');
+  document.querySelectorAll("[data-win],[data-lose]").forEach(b=>b.onclick=()=>{
+    const d=state.disputes.find(x=>x.id===(b.dataset.win||b.dataset.lose));if(!d)return;
+    const won=!!b.dataset.win;d.status=won?"won":"lost";const o=disputeOutcome(d.amount,won);
+    event(won?"charge.dispute.closed":"charge.dispute.funds_withdrawn",{id:d.id,amount:d.amount,debit:o.debit,fee:o.fee});
+    save();render();renderPro();toast(won?"Dispute won — held funds released (simulated)":"Dispute lost — amount + €15 fee debited (simulated)")});
+  $("#methodList").innerHTML=state.methods.length?state.methods.map(m=>
+    `<div class="linkRow"><span class="small">💳 ${esc(m.brand)} •••• ${esc(m.last4)} · exp ${esc(m.exp)} · <code>${esc(m.token)}</code></span>
+     <button class="btn small danger" data-delmethod="${esc(m.token)}" aria-label="Delete saved method">✕</button></div>`).join("")
+    :'<p class="muted small">No saved method. Fill the checkout card, then save it here.</p>';
+  document.querySelectorAll("[data-delmethod]").forEach(b=>b.onclick=()=>{state.methods=state.methods.filter(m=>m.token!==b.dataset.delmethod);save();renderPro();toast("Saved method deleted")});
+  const auth=state.transactions.filter(x=>x.status==="authorized");
+  $("#captureTx").innerHTML=auth.length?auth.map(x=>`<option value="${esc(x.id)}" ${x.id===keepCapture?"selected":""}>${esc(x.customer)} · authorised ${eur(x.amount)}</option>`).join(""):'<option value="">No authorised payment (tick “Authorise only” and pay)</option>';
+  const code=$("#currencySel").value,t=totals(),conv=convertCurrency(t.total,code);
+  $("#currencyOut").innerHTML=t.items?`Cart total ${eur(t.total)} ≈ <b>${code==="JPY"?"¥"+conv:conv.toFixed(2)+" "+code}</b> at the rehearsal rate (1 € = ${RATES[code]} ${code}). Charging still happens in EUR in this simulator.`
+    :'<span class="muted">Add items to see the converted total.</span>';
+}
+$("#addCoupon").onclick=()=>{const code=$("#cpCode").value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g,"");
+  const pct=Math.max(1,Math.min(90,+$("#cpPct").value||0));
+  if(!code){toast("Enter a coupon code");return}
+  if(PROMOS[code]&&!state.coupons.some(c=>c.code===code)){toast("That code is a built-in — pick another");return}
+  state.coupons=state.coupons.filter(c=>c.code!==code);
+  state.coupons.unshift({code,pct,minSpend:Math.round((+$("#cpMin").value||0)*100),maxUses:+$("#cpMax").value||0,
+    expires:$("#cpExp").value?$("#cpExp").value+"T23:59:59.000Z":"",uses:0});
+  save();renderPro();toast("Coupon "+code+" created — apply it in the cart")};
+const _applyPromo=document.querySelector("#applyPromo");
+_applyPromo.addEventListener("click",()=>{const code=$("#promo").value.trim().toUpperCase();
+  const c=state.coupons.find(x=>x.code===code);if(!c)return;
+  const v=couponValid(c,totals().sub,now());
+  if(!v.ok){state.promo="";save();render();toast("Coupon rejected: "+v.reason)}},true);
+$("#openDispute").onclick=()=>{const tx=state.transactions.find(x=>x.id===$("#disputeTx").value);
+  if(!tx){toast("Make a successful payment first");return}
+  if(state.disputes.some(d=>d.txId===tx.id&&d.status==="open")){toast("A dispute is already open for this payment");return}
+  const alreadyDisputed=state.disputes.filter(d=>d.txId===tx.id&&d.status!=="won").reduce((s,d)=>s+d.amount,0);
+  const disputable=tx.amount-(tx.refunded||0)-alreadyDisputed;
+  if(disputable<=0){toast("Nothing left to dispute on this payment (refunded or already disputed)");return}
+  const d={id:"dp_"+uid(),txId:tx.id,amount:disputable,reason:$("#disputeReason").value,status:"open",at:now()};
+  state.disputes.unshift(d);event("charge.dispute.created",{id:d.id,amount:d.amount,reason:d.reason});
+  save();render();renderPro();toast("Dispute opened — funds held (simulated)")};
+$("#riskBtn").onclick=()=>{const t=totals();
+  const failures=state.transactions.filter(x=>x.status==="failed"&&x.email===$("#custEmail").value.trim()).length;
+  const r=riskScore({amountCents:t.total,email:$("#custEmail").value.trim(),
+    reviewAboveCents:Math.round((+$("#riskAmount").value||200)*100),
+    blockedDomains:$("#riskDomains").value.split(","),recentFailures:failures});
+  $("#riskOut").innerHTML=`<div class="issue ${r.decision==="allow"?"ok":r.decision==="block"?"error":""}">
+    Risk score <b>${r.score}/100</b> → <b>${r.decision.toUpperCase()}</b>${r.reasons.length?" — "+esc(r.reasons.join("; ")):" — no rule triggered"}.
+    <br><span class="muted small">Rehearsal rules only; a real provider scores with network-wide signals you cannot see locally.</span></div>`;};
+$("#currencySel").addEventListener("change",renderPro);
+$("#saveMethod").onclick=()=>{const num=digits($("#cardNum").value),exp=$("#cardExp").value;
+  if(!luhn(num)){toast("Enter a valid test card in the checkout form first");return}
+  if(!/^\d{2}\/\d{2}$/.test(exp)){toast("Enter expiry MM/YY first");return}
+  const m={token:"pm_"+uid(),brand:brand(num),last4:num.slice(-4),exp};
+  if(state.methods.some(x=>x.brand===m.brand&&x.last4===m.last4&&x.exp===m.exp)){toast("That method is already saved");return}
+  state.methods.unshift(m);$("#cardNum").value="";$("#cardCvc").value="";
+  save();renderPro();toast("Saved "+m.brand+" •••• "+m.last4+" (full number discarded)")};
+$("#partialCapture").onclick=()=>{const tx=state.transactions.find(x=>x.id===$("#captureTx").value);
+  if(!tx){toast("No authorised payment to capture");return}
+  const amt=Math.round((+$("#captureAmt").value||0)*100);
+  if(amt<=0||amt>tx.amount){toast("Enter an amount between €0.01 and "+eur(tx.amount));return}
+  tx.authorizedAmount=tx.amount;tx.capturedAmount=amt;tx.amount=amt;tx.fee=feeFor(amt);tx.status="succeeded";syncInvoice(tx,"paid");
+  event("payment_intent.succeeded",{id:tx.id,amount:amt,partial_capture:true});
+  save();render();renderPro();toast("Captured "+eur(amt)+" (simulated); the remainder is released")};
+$("#receiptBtn").onclick=()=>{const tx=state.transactions.find(x=>x.status!=="failed")||state.transactions[0];
+  if(!tx){toast("No transaction yet");return}
+  const lines=["CheckoutForge — SIMULATED RECEIPT (no real payment)","","Transaction: "+tx.id,"Date: "+new Date(tx.at).toLocaleString(),
+   "Customer: "+tx.customer+" <"+tx.email+">","Card: "+tx.brand+" •••• "+tx.last4,"Status: "+tx.status,"",
+   ...tx.items.map(i=>i.qty+" × "+i.name+" — "+eur(i.price*i.qty)),"",
+   "Total: "+eur(tx.amount),"Modelled fee: "+eur(tx.fee),"Refunded: "+eur(tx.refunded||0)];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/plain"}));
+  a.download="receipt-"+tx.id+".txt";a.click();URL.revokeObjectURL(a.href);toast("Receipt downloaded")};
+let idemKey="idem_"+uid();
+function idemSend(amountCents){const r=idempotencyCheck(state.idem,idemKey,amountCents);
+  if(r.action==="execute"){state.idem[idemKey]={amountCents,result:"pi_"+uid(),at:now()};save();
+    $("#idemOut").innerHTML=`<div class="issue ok">Executed → <code>${esc(state.idem[idemKey].result)}</code> for ${eur(amountCents)} (key <code>${esc(idemKey)}</code>)</div>`;}
+  else if(r.action==="replay"){$("#idemOut").innerHTML=`<div class="issue ok">Safe replay → same result <code>${esc(r.prior.result)}</code>, no double charge.</div>`;}
+  else{$("#idemOut").innerHTML=`<div class="issue error" role="alert">Conflict: key already used for ${eur(r.prior.amountCents)} — a real API returns an idempotency error instead of charging ${eur(amountCents)}.</div>`;}}
+$("#idemBtn").onclick=()=>idemSend(totals().total||1000);
+$("#idemBtn2").onclick=()=>idemSend((totals().total||1000)+500);
+renderPro();
+
+
+/* ===== v3 Ledger, pricing engine, billing cycles, signed webhooks, payment links ===== */
+/*V3-CORE-START*/
+function allocateCents(total,weights){
+  const sum=weights.reduce((a,b)=>a+b,0);
+  if(!weights.length)return[];if(total===0||sum===0)return weights.map(()=>0);
+  const raw=weights.map(w=>total*w/sum),out=raw.map(Math.floor);
+  let rest=total-out.reduce((a,b)=>a+b,0);
+  const order=raw.map((r,i)=>[r-out[i],i]).sort((a,b)=>b[0]-a[0]);
+  for(let i=0;rest>0;i=(i+1)%order.length){out[order[i][1]]++;rest--}
+  return out;
+}
+function priceCart(lines,opts){
+  opts=opts||{};
+  const items=(lines||[]).filter(l=>l&&l.qty>0).map(l=>({...l,lineTotal:Math.max(0,Math.round(l.price))*l.qty}));
+  const sub=items.reduce((s,l)=>s+l.lineTotal,0),count=items.reduce((s,l)=>s+l.qty,0);
+  const pct=Math.max(0,Math.min(100,+opts.promoPct||0));
+  const discount=Math.round(sub*pct/100);
+  const discAlloc=allocateCents(discount,items.map(l=>l.lineTotal));
+  const ship=count?(opts.freeShip?0:Math.max(0,Math.round(+opts.shippingCents||0))):0;
+  const rate=Math.max(0,Math.min(60,+opts.taxRate||0));
+  const netGoods=sub-discount;
+  let tax,total;
+  if(opts.taxInclusive){
+    const goodsTax=Math.round(netGoods*rate/(100+rate));
+    const shipTax=opts.taxOnShipping?Math.round(ship*rate/(100+rate)):0;
+    tax=goodsTax+shipTax;total=netGoods+ship;
+  }else{
+    const taxable=netGoods+(opts.taxOnShipping?ship:0);
+    tax=Math.round(taxable*rate/100);total=netGoods+ship+tax;
+  }
+  const taxWeights=items.map((l,i)=>Math.max(0,l.lineTotal-discAlloc[i]));
+  const taxAlloc=allocateCents(opts.taxInclusive?Math.round(netGoods*rate/(100+rate)):tax,taxWeights);
+  const detailed=items.map((l,i)=>({...l,discount:discAlloc[i],tax:taxAlloc[i],
+    net:l.lineTotal-discAlloc[i]+(opts.taxInclusive?0:taxAlloc[i])}));
+  return {sub,discount,ship,tax,total:Math.max(0,total),items:count,lines:detailed,
+    taxInclusive:!!opts.taxInclusive};
+}
+function feeFor(amountCents){return Math.round(amountCents*0.029)+30}
+function computeLedger(transactions,disputes){
+  const entries=[];let gross=0,fees=0,refunds=0,held=0,lost=0,disputeFees=0,authorized=0;
+  (transactions||[]).forEach(tx=>{
+    if(tx.status==="authorized"){authorized+=tx.amount;entries.push({ref:tx.id,kind:"authorisation (not captured)",amount:tx.amount});return}
+    if(!["succeeded","partially_refunded","refunded"].includes(tx.status))return;
+    gross+=tx.amount;fees+=tx.fee||0;refunds+=tx.refunded||0;
+    entries.push({ref:tx.id,kind:"charge captured",amount:tx.amount});
+    entries.push({ref:tx.id,kind:"modelled processing fee",amount:-(tx.fee||0)});
+    if(tx.refunded)entries.push({ref:tx.id,kind:"refund",amount:-tx.refunded});
+  });
+  (disputes||[]).forEach(d=>{
+    if(d.status==="open"){held+=d.amount;entries.push({ref:d.id,kind:"dispute funds held",amount:-d.amount})}
+    else if(d.status==="lost"){lost+=d.amount;disputeFees+=1500;
+      entries.push({ref:d.id,kind:"dispute lost",amount:-d.amount});
+      entries.push({ref:d.id,kind:"dispute fee (modelled)",amount:-1500})}
+    else if(d.status==="won")entries.push({ref:d.id,kind:"dispute won — hold released",amount:0});
+  });
+  const netPayable=gross-fees-refunds-held-lost-disputeFees;
+  const entriesSum=entries.filter(e=>!e.kind.startsWith("authorisation")).reduce((s,e)=>s+e.amount,0);
+  return {gross,fees,refunds,held,lost,disputeFees,authorized,netPayable,entries,
+    balanced:entriesSum===netPayable};
+}
+function addMonthsClamped(iso,months){
+  const d=new Date(iso),day=d.getDate();
+  d.setDate(1);d.setMonth(d.getMonth()+months);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  d.setDate(Math.min(day,last));return d.toISOString();
+}
+function advanceSubscription(sub,outcome,nowISO){
+  const s={...sub};const now=nowISO||new Date().toISOString();
+  if(s.status==="canceled")return {sub:s,invoice:null,note:"Subscription already canceled"};
+  if(s.status==="paused")return {sub:s,invoice:null,note:"Subscription paused — no billing attempted"};
+  if(outcome==="fail"){
+    s.attempts=(s.attempts||0)+1;
+    const retryDays=[1,3,7];
+    if(s.attempts>retryDays.length){s.status="canceled";s.next=null;
+      return {sub:s,invoice:{amount:s.amount,status:"uncollectible"},note:"Dunning exhausted after "+s.attempts+" failed attempts — subscription canceled"};}
+    s.status="past_due";
+    const retry=new Date(now);retry.setDate(retry.getDate()+retryDays[s.attempts-1]);
+    s.next=retry.toISOString();
+    return {sub:s,invoice:{amount:s.amount,status:"open"},
+      note:"Payment failed (attempt "+s.attempts+") — dunning retry in "+retryDays[s.attempts-1]+" day(s)"};
+  }
+  s.status="active";s.attempts=0;s.cycles=(s.cycles||0)+1;
+  s.next=addMonthsClamped(s.next&&new Date(s.next)>new Date(now)?s.next:now,1);
+  return {sub:s,invoice:{amount:s.amount,status:"paid"},note:"Renewal paid — cycle "+s.cycles+", next billing "+s.next.slice(0,10)};
+}
+function proration(oldCents,newCents,daysUsed,daysInCycle){
+  const cycle=Math.max(1,daysInCycle||30),used=Math.max(0,Math.min(cycle,daysUsed||0));
+  const remaining=cycle-used;
+  const credit=Math.round(oldCents*remaining/cycle),charge=Math.round(newCents*remaining/cycle);
+  return {credit,charge,net:charge-credit,remainingDays:remaining};
+}
+function webhookRetrySchedule(maxAttempts){
+  const delays=[0,60,300,1800,7200,43200,86400];
+  return delays.slice(0,Math.max(1,Math.min(delays.length,maxAttempts||5)))
+    .map((delaySec,i)=>({attempt:i+1,delaySec}));
+}
+function stableStringify(v){
+  if(v===null||typeof v!=="object")return JSON.stringify(v);
+  if(Array.isArray(v))return "["+v.map(stableStringify).join(",")+"]";
+  return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+stableStringify(v[k])).join(",")+"}";
+}
+function signatureHeader(timestamp,hex){return "t="+timestamp+",v1="+hex}
+function parseSignatureHeader(h){
+  const m=String(h||"").match(/^t=(\d+),v1=([0-9a-f]{64})$/i);
+  return m?{timestamp:+m[1],signature:m[2].toLowerCase()}:null;
+}
+function b64urlEncode(str){
+  const bytes=[];const utf8=unescape(encodeURIComponent(str));
+  for(let i=0;i<utf8.length;i++)bytes.push(utf8.charCodeAt(i));
+  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";let out="";
+  for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1],c=bytes[i+2];
+    out+=A[a>>2]+A[((a&3)<<4)|((b||0)>>4)]+(b===undefined?"":A[((b&15)<<2)|((c||0)>>6)])+(c===undefined?"":A[c&63]);}
+  return out;
+}
+function b64urlDecode(s){
+  const A="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const clean=String(s||"").replace(/[^A-Za-z0-9\-_]/g,"");const bytes=[];
+  for(let i=0;i<clean.length;i+=4){const a=A.indexOf(clean[i]),b=A.indexOf(clean[i+1]||"A"),
+    c=A.indexOf(clean[i+2]||"A"),d=A.indexOf(clean[i+3]||"A");
+    bytes.push((a<<2)|(b>>4));if(i+2<clean.length)bytes.push(((b&15)<<4)|(c>>2));
+    if(i+3<clean.length)bytes.push(((c&3)<<6)|d);}
+  return decodeURIComponent(escape(String.fromCharCode(...bytes)));
+}
+function paymentLinkEncode(items,promo){
+  return b64urlEncode(JSON.stringify({v:1,items:(items||[]).slice(0,50).map(i=>({name:String(i.name).slice(0,80),qty:Math.max(1,Math.min(99,i.qty|0))})),promo:promo||""}));
+}
+function paymentLinkDecode(code){
+  const data=JSON.parse(b64urlDecode(code));
+  if(!data||!Array.isArray(data.items))throw new Error("Not a CheckoutForge payment link");
+  return data;
+}
+function sanitizeCheckoutState(data,uidFn){
+  const str=(v,max)=>String(v??"").slice(0,max||300);
+  const id=(v,seen)=>{let x=str(v,64).replace(/[^\w-]/g,"");if(!x||seen.has(x))x=uidFn();seen.add(x);return x};
+  const pSeen=new Set();
+  const products=(Array.isArray(data?.products)?data.products:[]).slice(0,500).map(p=>({
+    id:id(p?.id,pSeen),name:str(p?.name,120)||"Product",
+    price:Math.max(0,Math.min(100000000,Math.round(+p?.price||0))),
+    cat:str(p?.cat,60)||"General",emoji:str(p?.emoji,8)||"⬢",recurring:!!p?.recurring}));
+  const tSeen=new Set(),STATUSES=["succeeded","failed","refunded","partially_refunded","authorized","voided"];
+  const transactions=(Array.isArray(data?.transactions)?data.transactions:[]).slice(0,1000).map(x=>({
+    id:id(x?.id,tSeen),at:str(x?.at,40),customer:str(x?.customer,120),email:str(x?.email,160),
+    brand:str(x?.brand,30)||"Card",last4:str(x?.last4,4).replace(/\D/g,"").slice(-4),
+    amount:Math.max(0,Math.round(+x?.amount||0)),fee:Math.max(0,Math.round(+x?.fee||0)),
+    refunded:Math.max(0,Math.min(Math.round(+x?.amount||0),Math.round(+x?.refunded||0))),
+    capturedAmount:x?.capturedAmount?Math.max(0,Math.round(+x.capturedAmount)):undefined,
+    promo:str(x?.promo,40)||undefined,
+    items:(Array.isArray(x?.items)?x.items:[]).slice(0,100).map(i=>({name:str(i?.name,120),
+      qty:Math.max(1,Math.min(999,+i?.qty||1)),price:Math.max(0,Math.round(+i?.price||0)),recurring:!!i?.recurring})),
+    status:STATUSES.includes(x?.status)?x.status:"failed",failure:x?.failure?str(x.failure,80):null}));
+  const sSeen=new Set();
+  const subscriptions=(Array.isArray(data?.subscriptions)?data.subscriptions:[]).slice(0,500).map(s=>({
+    id:id(s?.id,sSeen),plan:str(s?.plan,120),amount:Math.max(0,Math.round(+s?.amount||0)),
+    customer:str(s?.customer,120),status:["active","paused","canceled","past_due"].includes(s?.status)?s.status:"active",
+    next:s?.next?str(s.next,40):null,attempts:Math.max(0,+s?.attempts||0),cycles:Math.max(0,+s?.cycles||0)}));
+  const iSeen=new Set();
+  const invoices=(Array.isArray(data?.invoices)?data.invoices:[]).slice(0,1000).map(i=>({
+    id:id(i?.id,iSeen),txId:str(i?.txId,64)||undefined,number:str(i?.number,30)||"INV-0000",
+    customer:str(i?.customer,120),amount:Math.max(0,Math.round(+i?.amount||0)),at:str(i?.at,40),
+    status:["paid","open","refunded","partially_refunded","uncollectible"].includes(i?.status)?i.status:"open"}));
+  const coupons=(Array.isArray(data?.coupons)?data.coupons:[]).slice(0,200).map(c=>({
+    code:str(c?.code,40).toUpperCase().replace(/[^A-Z0-9_-]/g,""),pct:Math.max(1,Math.min(90,+c?.pct||0)),
+    minSpend:Math.max(0,Math.round(+c?.minSpend||0)),maxUses:Math.max(0,+c?.maxUses||0),
+    expires:str(c?.expires,40),uses:Math.max(0,+c?.uses||0)})).filter(c=>c.code);
+  const dSeen=new Set();
+  const disputes=(Array.isArray(data?.disputes)?data.disputes:[]).slice(0,500).map(d=>({
+    id:id(d?.id,dSeen),txId:str(d?.txId,64),amount:Math.max(0,Math.round(+d?.amount||0)),
+    reason:str(d?.reason,60),status:["open","won","lost"].includes(d?.status)?d.status:"open",at:str(d?.at,40)}));
+  const methods=(Array.isArray(data?.methods)?data.methods:[]).slice(0,100).map(m=>({
+    token:"pm_"+str(m?.token,64).replace(/[^\w-]/g,"").replace(/^pm_/,"")||"pm_"+uidFn(),
+    brand:str(m?.brand,30),last4:str(m?.last4,4).replace(/\D/g,"").slice(-4),exp:str(m?.exp,5)}))
+    .filter(m=>m.last4.length===4);
+  const events=(Array.isArray(data?.events)?data.events:[]).slice(0,60).map(e=>({
+    id:str(e?.id,64),type:str(e?.type,80),at:str(e?.at,40),
+    data:e?.data&&typeof e.data==="object"?JSON.parse(JSON.stringify(e.data).slice(0,4000)):{}}));
+  const idem={};if(data?.idem&&typeof data.idem==="object")
+    Object.entries(data.idem).slice(0,200).forEach(([k,v])=>{idem[str(k,80)]={
+      amountCents:Math.max(0,Math.round(+v?.amountCents||0)),result:str(v?.result,80),at:str(v?.at,40)}});
+  const st=data?.settings&&typeof data.settings==="object"?data.settings:{};
+  const settings={taxRate:Math.max(0,Math.min(60,+st.taxRate||20)),
+    shipping:Math.max(0,Math.min(100000,+st.shipping||490)),
+    taxInclusive:!!st.taxInclusive,taxOnShipping:!!st.taxOnShipping};
+  return {products,transactions,subscriptions,invoices,coupons,disputes,methods,events,idem,settings,
+    invoiceSeq:Math.max(invoices.length,+data?.invoiceSeq||0),cart:{},promo:""};
+}
+/*V3-CORE-END*/
+function ledgerCsv(L){
+  const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+  return ["reference,kind,amount_eur",...L.entries.map(e=>[q(e.ref),q(e.kind),(e.amount/100).toFixed(2)].join(","))].join("\n");
+}
+function renderV3(){
+  const L=computeLedger(state.transactions,state.disputes||[]);
+  $("#ledgerOut").innerHTML=
+    `<div class="totals">
+      <div><span>Gross captured</span><span>${eur(L.gross)}</span></div>
+      <div><span>Modelled fees</span><span>−${eur(L.fees)}</span></div>
+      <div><span>Refunds</span><span>−${eur(L.refunds)}</span></div>
+      <div><span>Dispute holds (open)</span><span>−${eur(L.held)}</span></div>
+      <div><span>Disputes lost + fees</span><span>−${eur(L.lost+L.disputeFees)}</span></div>
+      <div><span>Authorised, not captured</span><span>${eur(L.authorized)}</span></div>
+      <div class="grand"><span>Net payable (simulated)</span><span>${eur(L.netPayable)}</span></div></div>
+     <p class="small">${L.balanced?'<span class="badge ok">Ledger balanced ✓</span>':'<span class="badge bad">Ledger mismatch</span>'}
+     <span class="muted">${L.entries.length} entries — every cent is accounted for.</span></p>`;
+  const subs=state.subscriptions;
+  const keep=$("#billSub").value;
+  $("#billSub").innerHTML=subs.length?subs.map(s=>`<option value="${esc(s.id)}" ${s.id===keep?"selected":""}>${esc(s.plan)} · ${esc(s.customer)} · ${esc(s.status)}${s.next?" · next "+esc(s.next.slice(0,10)):""}</option>`).join("")
+    :'<option value="">No subscription yet</option>';
+  const keepM=$("#methodSel").value;
+  $("#methodSel").innerHTML=(state.methods||[]).length?state.methods.map(m=>`<option value="${esc(m.token)}" ${m.token===keepM?"selected":""}>${esc(m.brand)} •••• ${esc(m.last4)} · exp ${esc(m.exp)}</option>`).join("")
+    :'<option value="">No saved method (Pro tools)</option>';
+  const t=totals();
+  $("#priceBreakdown").innerHTML=t.lines&&t.lines.length?
+    t.lines.map(l=>`<div class="linkRow"><span class="small">${esc(l.name)} ×${l.qty}</span>
+      <span class="small muted">${eur(l.lineTotal)}${l.discount?" − "+eur(l.discount)+" promo":""}${l.tax?" · tax "+eur(l.tax):""} → <b>${eur(l.net)}</b></span></div>`).join("")+
+    `<p class="muted small">Per-line promo/tax allocation uses largest-remainder rounding, so lines always sum to the total.${t.taxInclusive?" Prices are tax-inclusive; tax shown is the extracted portion.":""}</p>`
+    :'<p class="muted small">Add items to see the per-line price breakdown.</p>';
+}
+$("#ledgerCsvBtn").onclick=()=>{const L=computeLedger(state.transactions,state.disputes||[]);
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ledgerCsv(L)],{type:"text/csv"}));
+  a.download="checkoutforge-ledger.csv";a.click();URL.revokeObjectURL(a.href);toast("Ledger CSV downloaded")};
+$("#billBtn").onclick=()=>{
+  const s=state.subscriptions.find(x=>x.id===$("#billSub").value);
+  if(!s){toast("Create a subscription first (recurring item + tick the box at checkout)");return}
+  const r=advanceSubscription(s,$("#billOutcome").value,now());
+  Object.assign(s,r.sub);
+  if(r.invoice){state.invoiceSeq=(state.invoiceSeq||state.invoices.length)+1;
+    state.invoices.unshift({id:"in_"+uid(),number:"INV-"+String(state.invoiceSeq).padStart(4,"0"),
+      customer:s.customer,amount:r.invoice.amount,at:now(),status:r.invoice.status});
+    event(r.invoice.status==="paid"?"invoice.paid":"invoice.payment_failed",{subscription:s.id,amount:r.invoice.amount});}
+  event("customer.subscription.updated",{id:s.id,status:s.status});
+  save();render();renderPro();renderV3();
+  $("#billOut").innerHTML=`<div class="issue ${s.status==="active"?"ok":s.status==="canceled"?"error":""}">${esc(r.note)}</div>`;
+};
+$("#prorateBtn").onclick=()=>{
+  const r=proration(Math.round((+$("#proOld").value||0)*100),Math.round((+$("#proNew").value||0)*100),
+    +$("#proUsed").value||0,+$("#proCycle").value||30);
+  $("#prorateOut").innerHTML=`<div class="issue ok">${r.remainingDays} day(s) remaining · credit for unused old plan <b>${eur(r.credit)}</b> · charge for new plan <b>${eur(r.charge)}</b> · net ${r.net>=0?"due":"credit"} <b>${eur(Math.abs(r.net))}</b></div>`;
+};
+async function hmacHex(secret,message){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const sig=await crypto.subtle.sign("HMAC",key,enc.encode(message));
+  return [...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+let lastSigned=null;
+$("#signBtn").onclick=async()=>{
+  const secret=$("#whSecret").value.trim();
+  if(secret.length<8){toast("Enter a test signing secret (8+ characters, local only)");return}
+  const ev=state.events[0]||{id:"evt_demo",type:"payment_intent.succeeded",at:now(),data:{amount:totals().total,currency:"eur"}};
+  const payload=stableStringify(ev),ts=Math.floor(Date.now()/1000);
+  const hex=await hmacHex(secret,ts+"."+payload);
+  lastSigned={payload,header:signatureHeader(ts,hex)};
+  $("#whOut").innerHTML=`<p class="small">Payload (canonical JSON):</p><div class="log" style="height:auto;max-height:140px">${esc(payload)}</div>
+   <p class="small">Signature header:</p><div class="log" style="height:auto">${esc(lastSigned.header)}</div>
+   <p class="muted small">HMAC-SHA256 over <code>timestamp.payload</code>, computed locally with WebCrypto. The secret never leaves this page — use a throwaway test secret, never a real one.</p>`;
+};
+$("#verifyBtn").onclick=async()=>{
+  if(!lastSigned){toast("Sign a payload first");return}
+  const parsed=parseSignatureHeader(lastSigned.header);
+  const expected=await hmacHex($("#whSecret").value.trim(),parsed.timestamp+"."+lastSigned.payload);
+  const ok=expected===parsed.signature;
+  const ageSec=Math.abs(Math.floor(Date.now()/1000)-parsed.timestamp);
+  $("#whOut").innerHTML+=`<div class="issue ${ok?"ok":"error"}" role="status">${ok?"✓ Signature valid":"⛔ Signature mismatch — payload or secret changed"} · timestamp age ${ageSec}s (real handlers reject signatures older than ~5 minutes to stop replays).</div>`;
+};
+$("#retryBtn").onclick=()=>{
+  const rows=webhookRetrySchedule(6).map(r=>`<div class="linkRow"><span class="small">Attempt ${r.attempt}</span><span class="small muted">${r.delaySec===0?"immediately":"after "+(r.delaySec<3600?Math.round(r.delaySec/60)+" min":(r.delaySec/3600)+" h")}</span></div>`).join("");
+  $("#retryOut").innerHTML=rows+'<p class="muted small">Modelled exponential backoff. Your handler must be idempotent: the same event can arrive more than once.</p>';
+};
+function applyPaymentLink(code){
+  const data=paymentLinkDecode(code);let added=0,missing=[];
+  state.cart={};
+  data.items.forEach(i=>{const p=state.products.find(x=>x.name.toLowerCase()===String(i.name).toLowerCase());
+    if(p){state.cart[p.id]=Math.min(99,i.qty);added++}else missing.push(i.name)});
+  if(data.promo&&PROMOS[data.promo])state.promo=data.promo;
+  save();render();renderPro();renderV3();
+  toast("Payment link loaded: "+added+" item(s)"+(missing.length?" · not in catalogue: "+missing.join(", "):""));
+}
+$("#linkBtn").onclick=async()=>{
+  const items=Object.entries(state.cart).map(([id,qty])=>({name:state.products.find(p=>p.id===id)?.name||"",qty})).filter(i=>i.name);
+  if(!items.length){toast("Add items to the cart first");return}
+  const code=paymentLinkEncode(items,state.promo);
+  const link=location.href.split("#")[0]+"#pay="+code;
+  $("#linkOut").innerHTML=`<label for="linkText">Local payment link (cart encoded in the URL fragment — never sent to a server)</label>
+   <input class="input" id="linkText" readonly value="${esc(link)}">`;
+  try{await navigator.clipboard.writeText(link);toast("Payment link copied")}catch{toast("Payment link generated below")}
+};
+$("#linkLoadBtn").onclick=()=>{
+  const v=$("#linkPaste").value.trim();const code=v.includes("#pay=")?v.split("#pay=")[1]:v;
+  try{applyPaymentLink(code)}catch(e){toast("Could not read that link: "+e.message)}
+};
+$("#useMethodBtn").onclick=()=>{
+  const m=(state.methods||[]).find(x=>x.token===$("#methodSel").value);
+  if(!m){toast("Save a payment method first (Pro tools)");return}
+  window.__payWithMethod=m;
+  $("#payMsg").innerHTML=`<p class="badge info" role="status">Next payment will use saved ${esc(m.brand)} •••• ${esc(m.last4)} — leave the card fields empty, just add name + email.</p>`;
+  toast("Saved method armed for the next payment");
+};
+["taxInclusive","taxOnShipping"].forEach(id=>$("#"+id).addEventListener("change",e=>{
+  state.settings=state.settings||{};state.settings[id]=e.target.checked;save();render();renderV3();}));
+function netPill(){const el=$("#netPill");if(el)el.textContent=navigator.onLine?"● Online — app still makes zero network calls":"● Offline — fully usable"}
+addEventListener("online",netPill);addEventListener("offline",netPill);netPill();
+if(location.hash.startsWith("#pay=")){try{applyPaymentLink(location.hash.slice(5))}catch(e){toast("Payment link in URL could not be read")}}
+state.settings=state.settings||{taxRate:20,shipping:490,taxInclusive:false,taxOnShipping:false};
+$("#taxRate").value=state.settings.taxRate;$("#shipping").value=(state.settings.shipping/100).toFixed(2);
+$("#taxInclusive").checked=!!state.settings.taxInclusive;$("#taxOnShipping").checked=!!state.settings.taxOnShipping;
+[["taxRate",v=>Math.max(0,Math.min(60,+v||0))],["shipping",v=>Math.max(0,Math.min(100000,Math.round((+v||0)*100)))]].forEach(([id,fn])=>{
+  $("#"+id).addEventListener("input",e=>{state.settings[id]=fn(e.target.value);save();render();renderV3()});});
+renderV3();
+
+
+save();render();renderPro();
+</script>
+</body>
+</html>
