@@ -46,13 +46,11 @@ check("logo is original inline SVG", logo.includes("<svg") && logo.includes("Che
 check("no personal data markers", !/(@gmail\.com|@icloud\.com)/i.test(html + readme));
 
 
-check("hero artwork in README", readme.includes("assets/hero.png"));
+check("hero artwork in README", readme.includes("assets/hero.svg"));
 check("whats-new v2 documented", readme.includes("What's new in v2"));
-for (const [f,w,h] of [["assets/hero.png",1600,900],["assets/social-preview.png",1280,640],["assets/logo.png",512,512]]) {
-  const buf = readFileSync(join(root, f));
-  const isPng = buf.length > 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
-  check("valid PNG: " + f, isPng);
-  check("dimensions " + w + "x" + h + ": " + f, isPng && buf.readUInt32BE(16) === w && buf.readUInt32BE(20) === h);
+for (const f of ["assets/hero.svg","assets/logo.svg"]) {
+  const txt = readFileSync(join(root, f), "utf8");
+  check("valid SVG: " + f, txt.includes("<svg") && txt.length > 300);
 }
 check("v2 feature present: Coupon manager", html.includes("Coupon manager"));
 check("v2 feature present: Disputes", html.includes("Disputes"));

@@ -1,8 +1,8 @@
 # CheckoutForge
 
-![CheckoutForge hero](assets/hero.png)
+![CheckoutForge hero](assets/hero.svg)
 
-<p align="center"><img src="assets/logo.png" width="96" alt="CheckoutForge logo"></p>
+<p align="center"><img src="assets/logo.svg" width="96" alt="CheckoutForge logo"></p>
 
 **Free · MIT · one HTML file · zero network calls · works offline**
 
@@ -126,10 +126,8 @@ The test suite checks that the app file, documentation, licence and logo exist, 
 
 ```
 index.html                  the whole application
-assets/logo.svg             original logo artwork (SVG)
-assets/logo.png             logo, 512×512
-assets/hero.png             hero artwork, 1600×900
-assets/social-preview.png   social preview, 1280×640
+assets/logo.svg             original logo (vector)
+assets/hero.svg             original hero artwork (vector, 1600×900) — also used as social preview
 docs/PARITY_AND_LIMITS.md   honest capability comparison and limits
 tests/test.mjs              dependency-free Node test suite
 LICENSE                     MIT
