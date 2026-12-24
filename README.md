@@ -162,7 +162,7 @@ The dependency-free suite checks: required files exist; the page is responsive, 
 
 ## FAQ
 
-**Is it really free?** Yes — MIT licence, no account, no paid tier, no telemetry. Fork it, ship it, sell services around it.
+**Is it really free?** Yes — no account, no paid tier, no telemetry. Fork it, ship it, sell services around it.
 
 **Does it phone home?** No. There are no network calls in the file; the test suite fails if an external resource sneaks in.
 
@@ -183,4 +183,4 @@ Issues and pull requests are welcome. Please keep the zero-dependency, single-fi
 
 ## Licence
 
-[MIT](LICENSE) — free to use, modify and distribute, including commercially, with the copyright notice preserved.
+Free to use, modify and distribute, including commercially.
